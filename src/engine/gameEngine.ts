@@ -274,7 +274,7 @@ export class GameEngine {
     this.renderer3d.clearDynamicEntities();
     this.sound.setSlowMotion(false);
     this.sound.setDangerLevel(0);
-    this.sound.setRainIntensity(0.75);
+    this.sound.setRainIntensity(0);
     this.sound.stopBgm();
     this.hud.setVisible(false);
     this.screens.setPaused(false);
@@ -325,7 +325,7 @@ export class GameEngine {
 
     if (withPrologue && mode !== 'endless') {
       this.phase = 'prologue';
-      this.sound.setRainIntensity(0.9);
+      this.sound.setRainIntensity(0);
       this.sound.startBgm('title');
       this.screens.playPrologue(() => {
         if (this.phase === 'prologue') {
@@ -377,6 +377,7 @@ export class GameEngine {
     if (this.phase !== 'playing') return;
     this.paused = next;
     this.screens.setPaused(next);
+    this.sound.setRainIntensity(next ? 0 : this.stage.rainIntensity);
     if (next) this.input.reset();
   }
 
@@ -750,6 +751,7 @@ export class GameEngine {
     this.paused = false;
     this.sound.setSlowMotion(false);
     this.sound.setDangerLevel(0);
+    this.sound.setRainIntensity(0);
     this.sound.stopBgm();
     this.hud.setVisible(false);
 
@@ -762,6 +764,7 @@ export class GameEngine {
 
   private finishVictoryResult(): void {
     this.phase = 'result';
+    this.sound.setRainIntensity(0);
     this.progress = recordUnlockedScriptures([...this.unlockedThisRun]);
     const summary = computeRunSummary(this.stats, true, 'reached_refuge');
     this.progress = recordRunResult(summary);
@@ -773,6 +776,7 @@ export class GameEngine {
     this.paused = false;
     this.sound.setSlowMotion(false);
     this.sound.setDangerLevel(0);
+    this.sound.setRainIntensity(0);
     this.sound.stopBgm();
     this.sound.playGameOver();
     this.hud.setVisible(false);

@@ -811,10 +811,11 @@ export class SoundEngine {
     if (!this.ctx || !this.rainHighGain || !this.rainLowGain) return;
     const now = this.ctx.currentTime;
     const i = this.rainIntensity;
+    const tc = i <= 0.001 ? 0.035 : 0.15;
     this.rainHighGain.gain.cancelScheduledValues(now);
-    this.rainHighGain.gain.setTargetAtTime(i * 0.14, now, 0.15);
+    this.rainHighGain.gain.setTargetAtTime(i * 0.14, now, tc);
     this.rainLowGain.gain.cancelScheduledValues(now);
-    this.rainLowGain.gain.setTargetAtTime(i * 0.2, now, 0.18);
+    this.rainLowGain.gain.setTargetAtTime(i * 0.2, now, tc);
   }
 
   private syncScheduler(): void {
