@@ -126,6 +126,7 @@ export class GameEngine {
   private sanctuaryFlash = 0;
   private windBoostTimer = 0;
   private hitStopTimer = 0;
+  private scriptureFreezeTimer = 0;
   private rafId = 0;
   private lastFrameMs = 0;
   private stats: PlayStats = this.createInitialStats('normal');
@@ -269,6 +270,7 @@ export class GameEngine {
   private returnToTitle(): void {
     this.phase = 'title';
     this.paused = false;
+    this.scriptureFreezeTimer = 0;
     this.renderer3d.clearDynamicEntities();
     this.sound.setSlowMotion(false);
     this.sound.setDangerLevel(0);
@@ -313,6 +315,7 @@ export class GameEngine {
     this.sanctuaryFlash = 0;
     this.windBoostTimer = 0;
     this.hitStopTimer = 0;
+    this.scriptureFreezeTimer = 0;
 
     const blessingScripture = this.blessing ? SCRIPTURE_BY_ID[this.blessing.scriptureId] ?? null : null;
     this.deck = createDeckState(this.stage.allowedAttributes, mode, blessingScripture);
@@ -403,7 +406,7 @@ export class GameEngine {
   }
 
   private handleRefugeBurst(): void {
-    if (this.phase !== 'playing' || this.paused || this.player.faithGauge < 100) return;
+    if (this.phase !== 'playing' || this.paused || this.scriptureFreezeTimer > 0.35 || this.player.faithGauge < 100) return;
     this.sound.unlock();
     this.screens.primeEndingVideo();
 
@@ -417,7 +420,7 @@ export class GameEngine {
   }
 
   private handleCastHandCard(handIndex: 0 | 1 | 2): void {
-    if (this.phase !== 'playing' || this.paused) return;
+    if (this.phase !== 'playing' || this.paused || this.scriptureFreezeTimer > 0.35) return;
     this.sound.unlock();
     this.screens.primeEndingVideo();
 
@@ -454,12 +457,15 @@ export class GameEngine {
           outcome: 'refuge',
           accentColor: '#facc15',
           attrLabel: '✦ エホバの避難所',
+          durationMs: 2050,
         });
+        this.scriptureFreezeTimer = 1.9;
+        this.player.invulnTimer = Math.max(this.player.invulnTimer, 0.65);
         this.renderer3d.spawnRefugeDome3D(this.player.x, this.player.y);
         this.sanctuaryFlash = 1.0;
         this.windBoostTimer = Math.max(this.windBoostTimer, 5.5);
         this.screenShake = 15;
-        this.hitStopTimer = 0.08;
+        this.hitStopTimer = 0;
         this.pools = [];
         this.telegraphs = [];
       } else {
@@ -469,11 +475,14 @@ export class GameEngine {
           outcome: res.isCritical ? 'critical' : 'break',
           accentColor: meta.color,
           attrLabel: `${meta.symbol} ${meta.nameJa}`,
+          durationMs: 1700,
         });
+        this.scriptureFreezeTimer = 1.55;
+        this.player.invulnTimer = Math.max(this.player.invulnTimer, 0.55);
         this.sanctuaryFlash = Math.max(this.sanctuaryFlash, res.isCritical ? 0.65 : 0.42);
         this.windBoostTimer = Math.max(this.windBoostTimer, res.isCritical ? 4.8 : 3.4);
         this.screenShake = Math.max(this.screenShake, res.isCritical ? 11 : 7);
-        this.hitStopTimer = res.isCritical ? 0.065 : 0.04;
+        this.hitStopTimer = 0;
       }
 
       if (isGrace) {
@@ -539,8 +548,10 @@ export class GameEngine {
         outcome: 'wrong',
         accentColor: '#ef4444',
         attrLabel: wrongAttrLabel,
-        durationMs: 1900,
+        durationMs: 1600,
       });
+      this.scriptureFreezeTimer = 1.45;
+      this.player.invulnTimer = Math.max(this.player.invulnTimer, 0.55);
       this.screenShake = Math.max(this.screenShake, 9);
       this.hitFlash = Math.max(this.hitFlash, 0.35);
       this.sanctuaryPct = clampSanctuary(this.sanctuaryPct - res.sanctuaryPenaltyPct);
@@ -844,10 +855,24 @@ export class GameEngine {
   }
 
   private updatePlaying(rawDt: number): void {
-    this.stats.elapsedSec += rawDt;
     this.screenShake = Math.max(0, this.screenShake - rawDt * 28);
     this.hitFlash = Math.max(0, this.hitFlash - rawDt * 2.4);
     this.sanctuaryFlash = Math.max(0, this.sanctuaryFlash - rawDt * 1.9);
+
+    if (this.scriptureFreezeTimer > 0) {
+      this.scriptureFreezeTimer = Math.max(0, this.scriptureFreezeTimer - rawDt);
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.updatePurifyingDemons(rawDt);
+      this.updateFloatingTexts(rawDt * 0.45);
+      if (this.scriptureFreezeTimer === 0) {
+        this.input.consumeDodge();
+        this.input.consumeJump();
+      }
+      return;
+    }
+
+    this.stats.elapsedSec += rawDt;
     this.windBoostTimer = Math.max(0, this.windBoostTimer - rawDt);
 
     if (this.hitStopTimer > 0) {
