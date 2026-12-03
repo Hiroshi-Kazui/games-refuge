@@ -122,6 +122,9 @@ export class ScreenController {
 
   private readonly screenEnding: HTMLElement;
   private readonly videoEnding: HTMLVideoElement;
+  private readonly endingPortraitCaption: HTMLElement;
+  private readonly endingCaptionMain: HTMLElement;
+  private readonly endingCaptionRef: HTMLElement;
   private readonly endingFallback: HTMLElement;
   private readonly btnEndingPlay: HTMLButtonElement;
   private readonly btnSkipEnding: HTMLButtonElement;
@@ -210,6 +213,9 @@ export class ScreenController {
 
     this.screenEnding = requireEl<HTMLElement>('screen-ending');
     this.videoEnding = requireEl<HTMLVideoElement>('video-ending');
+    this.endingPortraitCaption = requireEl<HTMLElement>('ending-portrait-caption');
+    this.endingCaptionMain = requireEl<HTMLElement>('ending-caption-main');
+    this.endingCaptionRef = requireEl<HTMLElement>('ending-caption-ref');
     this.endingFallback = requireEl<HTMLElement>('ending-play-fallback');
     this.btnEndingPlay = requireEl<HTMLButtonElement>('btn-ending-play');
     this.btnSkipEnding = requireEl<HTMLButtonElement>('btn-skip-ending');
@@ -470,14 +476,43 @@ export class ScreenController {
       }
     };
 
+    const updatePortraitCaption = (): void => {
+      const t = this.videoEnding.currentTime;
+      let mainText = '';
+      let refText = '';
+      if (t >= 5.3 && t < 8.7) {
+        mainText = '嵐を抜けて、ついに避難所へ――';
+      } else if (t >= 9.4 && t < 12.9) {
+        mainText = '「無事で本当によかった……よく頑張ったね」';
+      } else if (t >= 13.4 && t < 17.2) {
+        mainText = '「よかった、よかった！」\nみんなが温かく迎え入れてくれた';
+      } else if (t >= 17.8 && t < 21.9) {
+        mainText = '「あなたは私の避難所，私のとりで，\n私が信頼する神」';
+        refText = '― 詩編 91:2（新世界訳聖書）―';
+      }
+
+      if (mainText) {
+        this.endingCaptionMain.textContent = mainText;
+        this.endingCaptionMain.style.whiteSpace = 'pre-line';
+        this.endingCaptionRef.textContent = refText;
+        this.endingPortraitCaption.classList.add('visible');
+      } else {
+        this.endingPortraitCaption.classList.remove('visible');
+      }
+    };
+
+    this.endingPortraitCaption.classList.remove('visible');
+    this.videoEnding.addEventListener('timeupdate', updatePortraitCaption);
     this.videoEnding.addEventListener('ended', handleEnded);
     this.btnSkipEnding.addEventListener('click', handleSkip);
     this.btnEndingPlay.addEventListener('click', handleFallbackPlay);
 
     this.endingCleanup = () => {
+      this.videoEnding.removeEventListener('timeupdate', updatePortraitCaption);
       this.videoEnding.removeEventListener('ended', handleEnded);
       this.btnSkipEnding.removeEventListener('click', handleSkip);
       this.btnEndingPlay.removeEventListener('click', handleFallbackPlay);
+      this.endingPortraitCaption.classList.remove('visible');
     };
 
     this.videoEnding.loop = false;

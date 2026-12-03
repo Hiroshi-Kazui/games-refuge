@@ -238,15 +238,20 @@
         </div>
       </div>
 
-      <div id="screen-ending" class="overlay-screen screen-video hidden">
+      <div id="screen-ending" class="overlay-screen screen-video screen-ending hidden">
+        <div class="ending-top-header" aria-hidden="true">REFUGE — エホバの避難所へ</div>
         <video
           id="video-ending"
-          class="cinema-video"
+          class="cinema-video ending-video"
           src="./media/ending.mp4?v=2"
           playsinline
           webkit-playsinline
           preload="auto"
         ></video>
+        <div id="ending-portrait-caption" class="ending-portrait-caption" aria-live="polite">
+          <p id="ending-caption-main" class="ending-caption-main"></p>
+          <p id="ending-caption-ref" class="ending-caption-ref"></p>
+        </div>
         <div id="ending-play-fallback" class="ending-fallback hidden">
           <p class="ending-fallback-title">エホバの避難所へたどり着いた！</p>
           <button id="btn-ending-play" type="button" class="btn-primary">
