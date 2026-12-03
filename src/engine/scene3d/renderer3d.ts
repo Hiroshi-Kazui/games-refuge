@@ -912,7 +912,7 @@ export class GameRenderer3D {
       if (dist > 68) continue;
       const scr = this.projectToScreen(clue.x, 4.9, clue.z);
       if (!scr.visible) continue;
-      if (scr.x < 10 || scr.x > this.width - 10 || scr.y < 60 || scr.y > this.height - 190) continue;
+      if (scr.x < 10 || scr.x > this.width - 10 || scr.y < 60 || scr.y > this.height - 96) continue;
       this.drawClueMarker2D(ctx, scr.x, scr.y, clue.kind.startsWith('scripture_') ? '📖 聖句の道標' : '🔍 手がかり', clue.kind.startsWith('scripture_'));
     }
 
@@ -950,7 +950,7 @@ export class GameRenderer3D {
       if (Math.hypot(lm.x - state.player.x, lm.z - state.player.y) > 74) continue;
       const scr = this.projectToScreen(lm.x, lm.y, lm.z);
       if (!scr.visible) continue;
-      if (scr.x < 12 || scr.x > this.width - 12 || scr.y < 58 || scr.y > this.height - 190) continue;
+      if (scr.x < 12 || scr.x > this.width - 12 || scr.y < 58 || scr.y > this.height - 96) continue;
       this.drawClueMarker2D(ctx, scr.x, scr.y, lm.text, lm.gold);
     }
 
@@ -960,7 +960,7 @@ export class GameRenderer3D {
       if (!actor) continue;
       const scr = this.projectToScreen(actor.root.position.x, actor.headHeight, actor.root.position.z);
       if (!scr.visible) continue;
-      if (scr.x < -40 || scr.x > this.width + 40 || scr.y < 52 || scr.y > this.height - 175) continue;
+      if (scr.x < -40 || scr.x > this.width + 40 || scr.y < 52 || scr.y > this.height - 92) continue;
       this.drawDemonBadge2D(ctx, scr.x, scr.y, demon);
     }
 
@@ -1143,7 +1143,7 @@ export class GameRenderer3D {
     const bw = tw + 18;
     const bh = 24;
     const bx = Math.max(12 + bw / 2, Math.min(this.width - 12 - bw / 2, x));
-    const by = Math.max(58, Math.min(this.height - 175, y));
+    const by = Math.max(58, Math.min(this.height - 92, y));
 
     if (!demon.isBoss) {
       const splitRatio = demon.splitTimer / Math.max(1, demon.splitInterval);

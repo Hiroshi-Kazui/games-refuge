@@ -29,6 +29,13 @@ export interface HudSnapshot {
   muted: boolean;
 }
 
+export interface ScriptureSpotlightOptions {
+  outcome: 'break' | 'critical' | 'refuge' | 'wrong';
+  accentColor: string;
+  attrLabel: string;
+  durationMs?: number;
+}
+
 export interface HudCallbacks {
   onSelectCard: (index: 0 | 1 | 2) => void;
   onReroll: () => void;
@@ -137,6 +144,13 @@ export class HudController {
   private readonly clueCardRef: HTMLElement;
   private readonly clueCardKeyword: HTMLElement;
   private readonly clueCardText: HTMLElement;
+  private readonly spotlightEl: HTMLElement;
+  private readonly spotlightStatus: HTMLElement;
+  private readonly spotlightAttr: HTMLElement;
+  private readonly spotlightKeyword: HTMLElement;
+  private readonly spotlightRef: HTMLElement;
+  private readonly spotlightText: HTMLElement;
+  private readonly spotlightReflection: HTMLElement;
   private readonly burstBtn: HTMLButtonElement;
   private readonly burstRingFill: SVGCircleElement;
   private readonly burstPctText: HTMLElement;
@@ -149,6 +163,8 @@ export class HudController {
 
   private toastTimerId: number | null = null;
   private clueTimerId: number | null = null;
+  private spotlightTimerId: number | null = null;
+  private spotlightFadeTimerId: number | null = null;
   private lastHandSignature = '';
   private lastHpKey = '';
   private lastStageName = '';
@@ -182,6 +198,13 @@ export class HudController {
     this.clueCardRef = requireEl<HTMLElement>('clue-card-ref');
     this.clueCardKeyword = requireEl<HTMLElement>('clue-card-keyword');
     this.clueCardText = requireEl<HTMLElement>('clue-card-text');
+    this.spotlightEl = requireEl<HTMLElement>('hud-scripture-spotlight');
+    this.spotlightStatus = requireEl<HTMLElement>('spotlight-status');
+    this.spotlightAttr = requireEl<HTMLElement>('spotlight-attr');
+    this.spotlightKeyword = requireEl<HTMLElement>('spotlight-keyword');
+    this.spotlightRef = requireEl<HTMLElement>('spotlight-ref');
+    this.spotlightText = requireEl<HTMLElement>('spotlight-text');
+    this.spotlightReflection = requireEl<HTMLElement>('spotlight-reflection');
     this.burstBtn = requireEl<HTMLButtonElement>('btn-refuge-burst');
     this.burstRingFill = requireEl<SVGCircleElement>('burst-ring-fill');
     this.burstPctText = requireEl<HTMLElement>('burst-pct-text');
@@ -264,6 +287,59 @@ export class HudController {
     }, Math.max(1200, durationMs));
   }
 
+  showScriptureSpotlight(scripture: Scripture, opts: ScriptureSpotlightOptions): void {
+    this.clearSpotlight();
+
+    const durationMs = Math.max(1200, opts.durationMs ?? (opts.outcome === 'refuge' ? 2400 : 2050));
+    const statusMap: Record<ScriptureSpotlightOptions['outcome'], string> = {
+      break: '✦ 聖句発動 — 闇を退けた',
+      critical: '⚡ CRITICAL — 闇を一掃！',
+      refuge: '✦ 究極聖句 — エホバの避難所',
+      wrong: '⚠ 合わない聖句 — 内容を確認しよう',
+    };
+
+    this.spotlightEl.style.setProperty('--spot-accent', opts.accentColor);
+    this.spotlightEl.classList.remove('hidden', 'fading-out', 'is-wrong', 'is-refuge', 'is-critical');
+    if (opts.outcome === 'wrong') this.spotlightEl.classList.add('is-wrong');
+    if (opts.outcome === 'refuge') this.spotlightEl.classList.add('is-refuge');
+    if (opts.outcome === 'critical') this.spotlightEl.classList.add('is-critical');
+
+    this.spotlightStatus.textContent = statusMap[opts.outcome];
+    this.spotlightAttr.textContent = opts.attrLabel;
+    this.spotlightKeyword.textContent = `『${scripture.keyword}』`;
+    this.spotlightRef.textContent = `${scripture.reference}（新世界訳聖書）`;
+    this.spotlightText.replaceChildren();
+    appendHighlightedExcerpt(this.spotlightText, scripture.text, scripture.keyword);
+    this.spotlightReflection.textContent = scripture.reflection;
+
+    void this.spotlightEl.offsetWidth;
+    this.spotlightEl.classList.add('active');
+
+    this.spotlightFadeTimerId = window.setTimeout(() => {
+      this.spotlightFadeTimerId = null;
+      this.spotlightEl.classList.add('fading-out');
+    }, Math.max(600, durationMs - 340));
+
+    this.spotlightTimerId = window.setTimeout(() => {
+      this.spotlightTimerId = null;
+      this.spotlightEl.classList.remove('active', 'fading-out');
+      this.spotlightEl.classList.add('hidden');
+    }, durationMs);
+  }
+
+  private clearSpotlight(): void {
+    if (this.spotlightFadeTimerId !== null) {
+      window.clearTimeout(this.spotlightFadeTimerId);
+      this.spotlightFadeTimerId = null;
+    }
+    if (this.spotlightTimerId !== null) {
+      window.clearTimeout(this.spotlightTimerId);
+      this.spotlightTimerId = null;
+    }
+    this.spotlightEl.classList.remove('active', 'fading-out');
+    this.spotlightEl.classList.add('hidden');
+  }
+
   private clearToast(): void {
     if (this.toastTimerId !== null) {
       window.clearTimeout(this.toastTimerId);
@@ -275,6 +351,7 @@ export class HudController {
       this.clueTimerId = null;
     }
     this.clueCardEl.classList.add('hidden');
+    this.clearSpotlight();
   }
 
   private bindControls(): void {

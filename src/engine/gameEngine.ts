@@ -450,7 +450,11 @@ export class GameEngine {
 
       if (scripture.attribute === 'refuge') {
         this.sound.playRefugeBurst();
-        this.cutIn.triggerRefugeBurst(scripture);
+        this.hud.showScriptureSpotlight(scripture, {
+          outcome: 'refuge',
+          accentColor: '#facc15',
+          attrLabel: '✦ エホバの避難所',
+        });
         this.renderer3d.spawnRefugeDome3D(this.player.x, this.player.y);
         this.sanctuaryFlash = 1.0;
         this.windBoostTimer = Math.max(this.windBoostTimer, 5.5);
@@ -461,7 +465,11 @@ export class GameEngine {
       } else {
         const meta = ATTRIBUTE_META[scripture.attribute];
         this.sound.playScriptureBreak(this.stats.currentCombo, res.isCritical);
-        this.cutIn.triggerScriptureBreak(scripture, meta.color, res.isCritical);
+        this.hud.showScriptureSpotlight(scripture, {
+          outcome: res.isCritical ? 'critical' : 'break',
+          accentColor: meta.color,
+          attrLabel: `${meta.symbol} ${meta.nameJa}`,
+        });
         this.sanctuaryFlash = Math.max(this.sanctuaryFlash, res.isCritical ? 0.65 : 0.42);
         this.windBoostTimer = Math.max(this.windBoostTimer, res.isCritical ? 4.8 : 3.4);
         this.screenShake = Math.max(this.screenShake, res.isCritical ? 11 : 7);
@@ -523,6 +531,16 @@ export class GameEngine {
       this.stats.wrongScriptures++;
       this.stats.currentCombo = 0;
       this.sound.playWrongScripture();
+      const wrongAttrLabel =
+        scripture.attribute === 'refuge'
+          ? '✦ 励まし'
+          : `${ATTRIBUTE_META[scripture.attribute].symbol} ${ATTRIBUTE_META[scripture.attribute].nameJa}`;
+      this.hud.showScriptureSpotlight(scripture, {
+        outcome: 'wrong',
+        accentColor: '#ef4444',
+        attrLabel: wrongAttrLabel,
+        durationMs: 1900,
+      });
       this.screenShake = Math.max(this.screenShake, 9);
       this.hitFlash = Math.max(this.hitFlash, 0.35);
       this.sanctuaryPct = clampSanctuary(this.sanctuaryPct - res.sanctuaryPenaltyPct);
